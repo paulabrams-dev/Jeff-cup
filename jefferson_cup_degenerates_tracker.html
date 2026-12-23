@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jefferson Cup Degenerates Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            augusta: '#0f3d2e',
+            'augusta-mid': '#1a5c44',
+            'augusta-dark': '#0a291f',
+            cream: '#f7f5ee',
+            gold: '#d4af37',
+            'gold-soft': '#f5e8bc',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .tap-none { -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body class="bg-cream text-slate-800 font-sans min-h-screen flex flex-col tap-none">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div class="bg-augusta text-white border border-gold px-5 py-2.5 rounded-full shadow-2xl text-sm font-semibold flex items-center gap-2">
+      <span id="toast-msg"></span>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (No native confirm/alert) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+      <h3 id="confirm-title" class="font-serif text-xl font-bold text-augusta mb-2">Confirm</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed"></p>
+      <div class="flex gap-3">
+        <button id="confirm-cancel" class="flex-1 py-3 rounded-xl font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="confirm-ok" class="flex-1 py-3 rounded-xl font-semibold text-white bg-red-600 hover:bg-red-700 transition shadow-md">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-augusta text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-full bg-augusta-dark border-2 border-gold flex items-center justify-center shrink-0 shadow-inner">
+          <svg class="w-5 h-5 text-gold" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M5 21h14v-2H5v2zM7 3v15h2v-6.5l8-3.5-8-3.5V3H7z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-serif text-lg sm:text-xl font-bold leading-tight truncate">Jefferson Cup Degenerates Tracker</h1>
+          <p class="text-[11px] text-emerald-100/90 font-medium truncate" id="header-subtitle">15 Players • 3 Teams of 5 • 100% HCP</p>
+        </div>
+      </div>
+      <div class="shrink-0 text-right">
+        <div class="text-[10px] uppercase tracking-wider text-gold font-bold">Total Pot</div>
+        <div class="text-base font-extrabold text-white leading-none" id="header-pot">$300</div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-augusta-dark border-t border-white/10">
+      <div class="max-w-4xl mx-auto grid grid-cols-3">
+        <button data-tab="scorecard" class="tab-btn py-3 text-xs sm:text-sm font-bold border-b-2 transition flex items-center justify-center gap-1.5">
+          <span>⛳</span><span>Scorecard</span>
+        </button>
+        <button data-tab="leaderboard" class="tab-btn py-3 text-xs sm:text-sm font-bold border-b-2 transition flex items-center justify-center gap-1.5">
+          <span>🏆</span><span>Leaderboard</span>
+        </button>
+        <button data-tab="setup" class="tab-btn py-3 text-xs sm:text-sm font-bold border-b-2 transition flex items-center justify-center gap-1.5">
+          <span>⚙️</span><span>Setup</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-4 py-4 pb-20">
+
+    <!-- ==================== TAB 1: SCORECARD ==================== -->
+    <section id="tab-scorecard" class="tab-panel space-y-4">
+      <!-- Team Switcher -->
+      <div class="grid grid-cols-3 gap-2" id="team-switcher">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Live 20-26 Quota Status Banner -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-3.5 sm:p-4">
+        <div class="flex items-center justify-between mb-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-augusta">20-26 Quota Tracker</div>
+          <span class="text-[11px] font-semibold text-slate-500" id="quota-team-label">Team A</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div id="front-quota-card" class="rounded-xl p-2.5 border transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wide">Front 9</span>
+              <span id="front-quota-icon" class="text-xs font-bold"></span>
+            </div>
+            <div class="text-xl font-extrabold leading-tight mt-0.5" id="front-quota-text">0 / 20</div>
+            <div class="text-[10px] font-medium opacity-80" id="front-quota-sub">scores used</div>
+          </div>
+          <div id="back-quota-card" class="rounded-xl p-2.5 border transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wide">Back 9</span>
+              <span id="back-quota-icon" class="text-xs font-bold"></span>
+            </div>
+            <div class="text-xl font-extrabold leading-tight mt-0.5" id="back-quota-text">0 / 26</div>
+            <div class="text-[10px] font-medium opacity-80" id="back-quota-sub">scores used</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hole Strip (1-18) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-2.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="hole-strip"></div>
+      </div>
+
+      <!-- Current Hole Header & Count Selector (1-5) -->
+      <div class="bg-augusta text-white rounded-2xl p-4 shadow-md border border-gold/40 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <button id="prev-hole-btn" class="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-2xl flex items-center justify-center transition">‹</button>
+          <div class="text-center">
+            <div class="text-[10px] font-bold uppercase tracking-widest text-gold" id="hole-nine-badge">Front 9</div>
+            <div class="font-serif text-3xl font-bold leading-none mt-0.5" id="current-hole-title">Hole 1</div>
+            <div class="flex items-center justify-center gap-2 mt-1.5">
+              <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold" id="current-hole-par">Par 4</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-gold/20 text-gold-soft border border-gold/40 text-xs font-bold" id="current-hole-si">SI 7</span>
+            </div>
+          </div>
+          <button id="next-hole-btn" class="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-2xl flex items-center justify-center transition">›</button>
+        </div>
+
+        <!-- How Many Scores to Count (1-5) -->
+        <div class="bg-augusta-dark/80 rounded-xl p-3 border border-white/10">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-emerald-100">Scores to Count on This Hole</span>
+            <button id="auto-pick-btn" class="text-[11px] font-bold text-gold hover:underline flex items-center gap-1">
+              ✨ Auto-Pick Best Net
+            </button>
+          </div>
+          <div class="grid grid-cols-5 gap-2" id="count-selector-btns">
+            <!-- 1, 2, 3, 4, 5 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 Player Scoring Cards -->
+      <div class="space-y-2.5" id="hole-players-list"></div>
+
+      <!-- Bottom Quick Navigation -->
+      <div class="flex items-center justify-between pt-1">
+        <button id="hole-prev-bottom" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-sm shadow-sm active:scale-95 transition">← Prev Hole</button>
+        <button id="hole-next-bottom" class="px-4 py-2.5 rounded-xl bg-augusta text-white font-semibold text-sm shadow-sm active:scale-95 transition">Next Hole →</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LEADERBOARD ==================== -->
+    <section id="tab-leaderboard" class="tab-panel hidden space-y-5">
+      <!-- Pot & Share Bar -->
+      <div class="bg-augusta text-white rounded-2xl p-4 shadow-md border border-gold/40 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-gold">Winner Take All Pot</div>
+          <div class="font-serif text-3xl font-bold leading-tight" id="lb-pot-amount">$300</div>
+          <div class="text-xs text-emerald-100/90" id="lb-pot-sub">15 players × $20 buy-in</div>
+        </div>
+        <button id="copy-summary-btn" class="px-4 py-3 rounded-xl bg-gold text-augusta-dark font-extrabold text-sm shadow-lg hover:bg-gold-soft active:scale-95 transition flex items-center gap-2">
+          <span>📋</span><span>Share Text Script</span>
+        </button>
+      </div>
+
+      <!-- Team Standings -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="px-4 py-3 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
+          <div>
+            <h2 class="font-serif text-lg font-bold text-augusta">20-26 Ball Team Standings</h2>
+            <p class="text-[11px] text-augusta-mid font-medium">Ranked by Net Score vs Par (Counted Scores Only)</p>
+          </div>
+        </div>
+        <div class="divide-y divide-slate-100" id="team-standings-list"></div>
+      </div>
+
+      <!-- Individual Net Leaders -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="px-4 py-3 bg-emerald-50/70 border-b border-emerald-100">
+          <h2 class="font-serif text-lg font-bold text-augusta">Low Individual Net</h2>
+          <p class="text-[11px] text-augusta-mid font-medium">All 15 players ranked by Net vs Par</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
+                <th class="py-2.5 px-3 text-left">Pos</th>
+                <th class="py-2.5 px-2 text-left">Player</th>
+                <th class="py-2.5 px-2 text-center">Team</th>
+                <th class="py-2.5 px-2 text-center">HCP</th>
+                <th class="py-2.5 px-2 text-center">Gross</th>
+                <th class="py-2.5 px-2 text-center">Net</th>
+                <th class="py-2.5 px-3 text-right">vs Par</th>
+              </tr>
+            </thead>
+            <tbody id="ind-net-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Outing Net Skins -->
+      <div id="lb-skins-card" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="px-4 py-3 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
+          <div>
+            <h2 class="font-serif text-lg font-bold text-augusta">Net Skins (All 15 Players)</h2>
+            <p class="text-[11px] text-augusta-mid font-medium" id="lb-skins-sub">Outright lowest net score on a hole wins a skin</p>
+          </div>
+          <span class="text-xs font-extrabold text-augusta bg-white px-2.5 py-1 rounded-full border border-emerald-200" id="lb-skins-pot">$0</span>
+        </div>
+        <div class="p-4" id="skins-container"></div>
+      </div>
+
+      <!-- Stableford Leaderboard -->
+      <div id="lb-stableford-card" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="px-4 py-3 bg-emerald-50/70 border-b border-emerald-100">
+          <h2 class="font-serif text-lg font-bold text-augusta">Stableford (Net Points)</h2>
+          <p class="text-[11px] text-augusta-mid font-medium" id="lb-stableford-sub">Custom point values applied</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
+                <th class="py-2.5 px-3 text-left">Pos</th>
+                <th class="py-2.5 px-2 text-left">Player</th>
+                <th class="py-2.5 px-2 text-center">Thru</th>
+                <th class="py-2.5 px-3 text-right">Points</th>
+              </tr>
+            </thead>
+            <tbody id="ind-stableford-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Nassau Leaderboard -->
+      <div id="lb-nassau-card" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="px-4 py-3 bg-emerald-50/70 border-b border-emerald-100">
+          <h2 class="font-serif text-lg font-bold text-augusta">Nassau (Net Totals)</h2>
+          <p class="text-[11px] text-augusta-mid font-medium" id="lb-nassau-sub">Front 9 / Back 9 / Overall 18</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
+                <th class="py-2.5 px-3 text-left">Player</th>
+                <th class="py-2.5 px-2 text-center">Front 9</th>
+                <th class="py-2.5 px-2 text-center">Back 9</th>
+                <th class="py-2.5 px-3 text-center">Overall 18</th>
+              </tr>
+            </thead>
+            <tbody id="ind-nassau-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Shareable Text Preview -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Group Text Recap Preview</span>
+          <span class="text-[11px] text-slate-400">WhatsApp / iMessage ready</span>
+        </div>
+        <pre id="summary-preview" class="p-4 text-xs font-mono text-slate-700 whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto"></pre>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SETUP ==================== -->
+    <section id="tab-setup" class="tab-panel hidden space-y-5">
+      <!-- Outing Settings -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="px-4 py-3 bg-emerald-50/70 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-serif text-lg font-bold text-augusta">Outing Rules & Scoring Options</h2>
+          <div class="flex gap-2">
+            <button id="reset-demo-btn" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">
+              Load Demo
+            </button>
+            <button id="reset-rules-btn" class="px-3 py-1.5 rounded-lg bg-white border border-augusta/30 text-augusta text-xs font-bold hover:bg-emerald-50 transition">
+              Reset Default Rules
+            </button>
+          </div>
+        </div>
+        <div class="p-4 space-y-4">
+          <!-- Course Name -->
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Course Name</label>
+            <input type="text" id="course-name-input" placeholder="e.g., Augusta National" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-augusta focus:ring-2 focus:ring-augusta outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Handicap Allowance -->
+            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Handicap Allowance</label>
+                <div class="flex items-center gap-1">
+                  <input type="number" id="allowance-input" min="0" max="150" step="1" class="w-16 text-center py-1 px-1.5 rounded-lg border border-slate-300 bg-white font-extrabold text-augusta text-sm focus:ring-2 focus:ring-augusta outline-none" />
+                  <span class="font-bold text-augusta text-sm">%</span>
+                </div>
+              </div>
+              <input type="range" id="allowance-slider" min="0" max="150" step="1" class="w-full accent-augusta cursor-pointer" />
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button data-preset-pct="80" class="pct-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-white border border-slate-300 text-slate-700 hover:bg-emerald-50">80%</button>
+                <button data-preset-pct="85" class="pct-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-white border border-slate-300 text-slate-700 hover:bg-emerald-50">85%</button>
+                <button data-preset-pct="90" class="pct-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-white border border-slate-300 text-slate-700 hover:bg-emerald-50">90%</button>
+                <button data-preset-pct="95" class="pct-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-white border border-slate-300 text-slate-700 hover:bg-emerald-50">95%</button>
+                <button data-preset-pct="100" class="pct-preset-btn px-2 py-1 rounded-md text-[11px] font-bold bg-white border border-slate-300 text-slate-700 hover:bg-emerald-50">100%</button>
+              </div>
+            </div>
+
+            <!-- Quotas & Per-Hole Min/Max -->
+            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Quota & Per-Hole Limits</div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Front 9 Quota</label>
+                  <input type="number" id="front-quota-input" min="1" max="45" class="w-full py-1.5 px-2 rounded-lg border border-slate-300 bg-white font-bold text-augusta text-center text-sm outline-none focus:ring-2 focus:ring-augusta" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Back 9 Quota</label>
+                  <input type="number" id="back-quota-input" min="1" max="45" class="w-full py-1.5 px-2 rounded-lg border border-slate-300 bg-white font-bold text-augusta text-center text-sm outline-none focus:ring-2 focus:ring-augusta" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Min / Hole</label>
+                  <input type="number" id="min-hole-input" min="1" max="5" class="w-full py-1.5 px-2 rounded-lg border border-slate-300 bg-white font-bold text-augusta text-center text-sm outline-none focus:ring-2 focus:ring-augusta" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Max / Hole</label>
+                  <input type="number" id="max-hole-input" min="1" max="5" class="w-full py-1.5 px-2 rounded-lg border border-slate-300 bg-white font-bold text-augusta text-center text-sm outline-none focus:ring-2 focus:ring-augusta" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Buy-in & Payout Structure -->
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Buy-In & Payout Structure</label>
+              <button id="toggle-payout-mode" class="px-3 py-1 rounded-lg text-xs font-bold bg-augusta text-white shadow-sm">
+                Winner Take All
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Buy-In / Player ($)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+                  <input type="number" id="buyin-input" min="0" step="5" class="w-full pl-7 pr-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-augusta focus:ring-2 focus:ring-augusta outline-none" />
+                </div>
+              </div>
+              <div id="split-pct-wrap" class="hidden sm:col-span-2 grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">1st Place %</label>
+                  <input type="number" id="payout-1st-input" min="0" max="100" class="w-full py-2 px-2.5 rounded-xl border border-slate-300 bg-white font-bold text-augusta text-center outline-none focus:ring-2 focus:ring-augusta" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">2nd Place %</label>
+                  <input type="number" id="payout-2nd-input" min="0" max="100" class="w-full py-2 px-2.5 rounded-xl border border-slate-300 bg-white font-bold text-augusta text-center outline-none focus:ring-2 focus:ring-augusta" />
+                </div>
+              </div>
+              <div id="pot-preview-wrap" class="sm:col-span-2 flex items-center justify-end gap-3 bg-white rounded-xl border border-slate-200 px-3 py-2">
+                <div class="text-[10px] uppercase font-bold text-slate-400">Total Pot (15 Players)</div>
+                <div class="text-xl font-extrabold text-augusta" id="setup-pot-preview">$300</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Side Games Rules Editor -->
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Side Games & Point Values</div>
+
+            <!-- Skins & Nassau -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-augusta">Net Skins</span>
+                  <button id="toggle-skins" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-augusta text-white">ON</button>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] text-slate-500 font-medium">Skin Value / Buy-in ($)</span>
+                  <input type="number" id="skins-value-input" min="0" step="1" class="w-20 py-1 px-2 rounded-lg border border-slate-300 text-center text-xs font-bold text-augusta outline-none" />
+                </div>
+              </div>
+              <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-augusta">Nassau (F9 / B9 / 18)</span>
+                  <button id="toggle-nassau" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-augusta text-white">ON</button>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <div>
+                    <label class="block text-[9px] font-bold text-slate-400 uppercase text-center">Front $</label>
+                    <input type="number" id="nassau-front-input" min="0" class="w-full py-1 px-1 rounded border border-slate-300 text-center text-xs font-bold text-augusta outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[9px] font-bold text-slate-400 uppercase text-center">Back $</label>
+                    <input type="number" id="nassau-back-input" min="0" class="w-full py-1 px-1 rounded border border-slate-300 text-center text-xs font-bold text-augusta outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[9px] font-bold text-slate-400 uppercase text-center">Overall $</label>
+                    <input type="number" id="nassau-overall-input" min="0" class="w-full py-1 px-1 rounded border border-slate-300 text-center text-xs font-bold text-augusta outline-none" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stableford Points -->
+            <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-augusta">Stableford Net Points</span>
+                <button id="toggle-stableford" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-augusta text-white">ON</button>
+              </div>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                <div>
+                  <label class="block text-[9px] font-bold text-slate-400 uppercase text-center">Albatross</label>
+                  <input type="number" id="stab-albatross" class="stab-pt-input w-full py-1 rounded border border-slate-300 text-center text-xs font-bold text-augusta outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[9px] font-bold text-slate-400 uppercase text-center">Eagle</label>
+                  <input type="number" id="stab-eagle" class="stab-pt-input w-full py-1 rounded border border-slate-300 text-center text-xs font-bold text-augusta outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[9px] font-bold text-slate-400 uppercase text-center">Birdie</label>
+                  <input type="number" id="stab-birdie" class="stab-pt-input w-full py-1 rounded border border-slate-300 text-center text-xs font-bold text-augusta outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[9px] font-bold text-slate-400 uppercase text-center">Par</label>
+                  <input type="number" id="stab-par" class="stab-pt-input w-full py-1 rounded border border-slate-300 text-center text-xs font-bold text-augusta outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[9px] font-bold text-slate-400 uppercase text-center">Bogey</label>
+                  <input type="number" id="stab-bogey" class="stab-pt-input w-full py-1 rounded border border-slate-300 text-center text-xs font-bold text-augusta outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[9px] font-bold text-slate-400 uppercase text-center">2+ Over</label>
+                  <input type="number" id="stab-double" class="stab-pt-input w-full py-1 rounded border border-slate-300 text-center text-xs font-bold text-augusta outline-none" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="clear-scores-btn" class="px-3.5 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs font-bold hover:bg-red-100 transition">
+              Reset Round (Clear Scores)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Teams x 5 Players Editor -->
+      <div id="setup-teams-container" class="space-y-4"></div>
+
+      <!-- Course Par & SI Setup -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="px-4 py-3 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
+          <div>
+            <h2 class="font-serif text-lg font-bold text-augusta">Course Par & Stroke Index</h2>
+            <p class="text-[11px] text-augusta-mid font-medium" id="course-par-summary">Front 9: 36 • Back 9: 36 • Total Par: 72</p>
+          </div>
+          <button id="reset-course-btn" class="px-3 py-1.5 rounded-lg bg-white border border-augusta/30 text-augusta text-xs font-bold hover:bg-emerald-50 transition">
+            Reset Par 72
+          </button>
+        </div>
+        <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <table class="w-full text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600">
+                <th class="py-2 px-2 text-left rounded-tl-lg">Hole</th>
+                <th class="py-2 px-2 text-center">Par</th>
+                <th class="py-2 px-2 text-center rounded-tr-lg">SI</th>
+              </tr>
+            </thead>
+            <tbody id="course-front-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+          <table class="w-full text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600">
+                <th class="py-2 px-2 text-left rounded-tl-lg">Hole</th>
+                <th class="py-2 px-2 text-center">Par</th>
+                <th class="py-2 px-2 text-center rounded-tr-lg">SI</th>
+              </tr>
+            </thead>
+            <tbody id="course-back-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-augusta-dark text-emerald-100/75 text-center py-4 px-4 text-xs border-t border-gold/25">
+    <p class="font-serif font-bold text-gold tracking-wide">Jefferson Cup Degenerates Tracker</p>
+    <p class="text-[11px] mt-0.5 opacity-80">Play fast, count your dots, and pay the winners. 🏆</p>
+  </footer>
+
+  <script>
+    /**
+     * 20-26 Ball Golf Scorecard
+     * 3 Teams of 5 Players (15 Players Total) | 100% HCP Default | $20 Buy-in ($300 Pot)
+     * Front 9 MUST count 20 scores | Back 9 MUST count 26 scores
+     */
+
+    const STORAGE_KEY = 'golf_20_26_ball_v1';
+
+    const DEFAULT_HOLES = [
+      { hole: 1, par: 4, si: 7 }, { hole: 2, par: 5, si: 13 }, { hole: 3, par: 4, si: 3 },
+      { hole: 4, par: 3, si: 17 }, { hole: 5, par: 4, si: 1 }, { hole: 6, par: 4, si: 11 },
+      { hole: 7, par: 3, si: 15 }, { hole: 8, par: 5, si: 5 }, { hole: 9, par: 4, si: 9 },
+      { hole: 10, par: 4, si: 8 }, { hole: 11, par: 5, si: 14 }, { hole: 12, par: 3, si: 18 },
+      { hole: 13, par: 4, si: 2 }, { hole: 14, par: 4, si: 10 }, { hole: 15, par: 4, si: 6 },
+      { hole: 16, par: 3, si: 16 }, { hole: 17, par: 5, si: 12 }, { hole: 18, par: 4, si: 4 },
+    ];
+
+    // Default count distribution that hits exactly 20 on Front 9 and 26 on Back 9
+    const DEFAULT_COUNTS = [
+      2, 2, 2, 2, 3, 2, 2, 3, 2, // Front 9 sum = 20
+      3, 3, 2, 3, 3, 3, 3, 3, 3, // Back 9 sum = 26
+    ];
+
+    function makePlayer(id, name, hcp) {
+      return {
+        id,
+        name,
+        courseHandicap: hcp,
+        scores: Array(18).fill(null),
+        counted: Array(18).fill(false),
+      };
+    }
+
+    function getDefaultState() {
+      return {
+        activeTab: 'scorecard',
+        activeTeamIdx: 0,
+        currentHole: 1,
+        courseName: 'Pinehurst No. 2 (Custom)',
+        allowance: 100,
+        frontQuota: 20,
+        backQuota: 26,
+        minPerHole: 1,
+        maxPerHole: 5,
+        buyIn: 20,
+        payoutMode: 'wta', // 'wta' | 'split'
+        payout1st: 70,
+        payout2nd: 30,
+        skinsEnabled: true,
+        skinsValue: 5,
+        nassauEnabled: true,
+        nassauFront: 5,
+        nassauBack: 5,
+        nassauOverall: 10,
+        stablefordEnabled: true,
+        stablefordPts: { albatross: 5, eagle: 4, birdie: 3, par: 2, bogey: 1, double: 0 },
+        holes: JSON.parse(JSON.stringify(DEFAULT_HOLES)),
+        teams: [
+          {
+            id: 'teamA',
+            name: 'Team A — Pinehurst',
+            holeCounts: [...DEFAULT_COUNTS],
+            players: [
+              makePlayer('a1', 'Mike Carter', 6),
+              makePlayer('a2', 'Dan Brooks', 11),
+              makePlayer('a3', 'Ryan Kelly', 14),
+              makePlayer('a4', 'Tom Harris', 19),
+              makePlayer('a5', 'Steve Reid', 24),
+            ],
+          },
+          {
+            id: 'teamB',
+            name: 'Team B — Cypress',
+            holeCounts: [...DEFAULT_COUNTS],
+            players: [
+              makePlayer('b1', 'Chris Hayes', 8),
+              makePlayer('b2', 'Matt Foster', 10),
+              makePlayer('b3', 'Nick Price', 16),
+              makePlayer('b4', 'Ben Wright', 18),
+              makePlayer('b5', 'Alex Moore', 22),
+            ],
+          },
+          {
+            id: 'teamC',
+            name: 'Team C — Magnolia',
+            holeCounts: [...DEFAULT_COUNTS],
+            players: [
+              makePlayer('c1', 'Josh Green', 5),
+              makePlayer('c2', 'Sam Turner', 12),
+              makePlayer('c3', 'Luke Bell', 15),
+              makePlayer('c4', 'Joe Adams', 20),
+              makePlayer('c5', 'Eric Shaw', 25),
+            ],
+          },
+        ],
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.teams || parsed.teams.length !== 3) return getDefaultState();
+        const merged = Object.assign(getDefaultState(), parsed);
+        merged.stablefordPts = Object.assign(getDefaultState().stablefordPts, parsed.stablefordPts || {});
+        return merged;
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    // ==================== MATH HELPERS ====================
+
+    function getPlayingHcp(player) {
+      return Math.round((Number(player.courseHandicap) || 0) * (Number(state.allowance) || 0) / 100);
+    }
+
+    function getDotsOnHole(playingHcp, si) {
+      if (playingHcp <= 0) return 0;
+      const base = Math.floor(playingHcp / 18);
+      const rem = playingHcp % 18;
+      return base + (si <= rem ? 1 : 0);
+    }
+
+    function renderDots(dots) {
+      if (dots <= 0) return '<span class="text-slate-300 text-xs">—</span>';
+      return `<span class="text-augusta font-bold tracking-tighter text-xs" title="${dots} stroke${dots > 1 ? 's' : ''}">${'●'.repeat(Math.min(dots, 4))}</span>`;
+    }
+
+    function getNetScore(player, holeIdx) {
+      const g = player.scores[holeIdx];
+      if (g === null || g === undefined || g === '') return null;
+      return Number(g) - getDotsOnHole(getPlayingHcp(player), state.holes[holeIdx].si);
+    }
+
+    function fmtRelPar(diff) {
+      if (diff === 0) return 'E';
+      return diff > 0 ? `+${diff}` : `${diff}`;
+    }
+
+    function relParClass(diff) {
+      if (diff < 0) return 'text-red-600 font-extrabold';
+      if (diff === 0) return 'text-augusta font-bold';
+      return 'text-slate-700 font-semibold';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    /**
+     * Automatically selects the lowest X net scores for a team on a given hole.
+     */
+    function autoPickBestNet(team, holeIdx) {
+      const minH = Math.max(1, Math.min(5, Number(state.minPerHole) || 1));
+      const maxH = Math.max(minH, Math.min(5, Number(state.maxPerHole) || 5));
+      const target = Math.max(minH, Math.min(maxH, Number(team.holeCounts[holeIdx]) || 2));
+      team.holeCounts[holeIdx] = target;
+      team.players.forEach(p => { p.counted[holeIdx] = false; });
+
+      const candidates = team.players
+        .map((p, idx) => ({ idx, net: getNetScore(p, holeIdx) }))
+        .filter(c => c.net !== null)
+        .sort((a, b) => a.net - b.net);
+
+      candidates.slice(0, target).forEach(c => {
+        team.players[c.idx].counted[holeIdx] = true;
+      });
+    }
+
+    function getTeamQuotaStats(team) {
+      let frontCount = 0;
+      let backCount = 0;
+      for (let i = 0; i < 18; i++) {
+        const holeTarget = Number(team.holeCounts[i]) || 0;
+        if (i < 9) frontCount += holeTarget;
+        else backCount += holeTarget;
+      }
+      return { frontCount, backCount };
+    }
+
+    function getTeamScoreStats(team) {
+      let gross = 0, net = 0, parCounted = 0, frontSelected = 0, backSelected = 0;
+      for (let i = 0; i < 18; i++) {
+        const par = state.holes[i].par;
+        team.players.forEach(p => {
+          if (p.counted[i] && p.scores[i] !== null) {
+            gross += Number(p.scores[i]);
+            net += getNetScore(p, i);
+            parCounted += par;
+            if (i < 9) frontSelected++;
+            else backSelected++;
+          }
+        });
+      }
+      return {
+        gross,
+        net,
+        parCounted,
+        netRel: parCounted > 0 ? net - parCounted : 0,
+        frontSelected,
+        backSelected,
+      };
+    }
+
+    // ==================== TOAST & MODAL ====================
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function showConfirm(title, msg, onOk) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = msg;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-cancel');
+      const okBtn = document.getElementById('confirm-ok');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        if (typeof onOk === 'function') onOk();
+      };
+    }
+
+    function getStablefordPoints(netScore, par) {
+      if (netScore === null) return 0;
+      const diff = netScore - par;
+      const pts = state.stablefordPts;
+      if (diff <= -3) return Number(pts.albatross) || 0;
+      if (diff === -2) return Number(pts.eagle) || 0;
+      if (diff === -1) return Number(pts.birdie) || 0;
+      if (diff === 0) return Number(pts.par) || 0;
+      if (diff === 1) return Number(pts.bogey) || 0;
+      return Number(pts.double) || 0;
+    }
+
+    function renderAll() {
+      const pot = state.buyIn * 15;
+      document.getElementById('header-subtitle').textContent = `${state.courseName} • ${state.frontQuota}-${state.backQuota} Ball • ${state.allowance}% HCP`;
+      document.getElementById('header-pot').textContent = `$${pot}`;
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.classList.toggle('border-gold', active);
+        btn.classList.toggle('text-gold', active);
+        btn.classList.toggle('bg-augusta-mid/30', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-white/75', !active);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${state.activeTab}`);
+      });
+
+      if (state.activeTab === 'scorecard') renderScorecardTab();
+      if (state.activeTab === 'leaderboard') renderLeaderboardTab();
+      if (state.activeTab === 'setup') renderSetupTab();
+    }
+
+    function renderQuotaCard(cardId, textId, iconId, subId, value, target) {
+      const card = document.getElementById(cardId);
+      const text = document.getElementById(textId);
+      const icon = document.getElementById(iconId);
+      const sub = document.getElementById(subId);
+
+      text.textContent = `${value} / ${target}`;
+      if (value === target) {
+        card.className = 'rounded-xl p-2.5 border bg-emerald-50 border-emerald-400 text-emerald-900 transition';
+        icon.textContent = '✓ Exact';
+        sub.textContent = 'quota locked';
+      } else if (value > target) {
+        card.className = 'rounded-xl p-2.5 border bg-red-50 border-red-400 text-red-800 transition';
+        icon.textContent = `Over (+${value - target})`;
+        sub.textContent = 'reduce a hole';
+      } else {
+        card.className = 'rounded-xl p-2.5 border bg-amber-50 border-amber-400 text-amber-900 transition';
+        icon.textContent = `Need ${target - value}`;
+        sub.textContent = 'add to a hole';
+      }
+    }
+
+    function renderScorecardTab() {
+      const team = state.teams[state.activeTeamIdx];
+      const holeIdx = state.currentHole - 1;
+      const hole = state.holes[holeIdx];
+
+      // Team Switcher
+      const switcher = document.getElementById('team-switcher');
+      switcher.innerHTML = state.teams.map((t, i) => {
+        const active = i === state.activeTeamIdx;
+        const shortName = t.name.split('—')[0].trim();
+        return `
+          <button data-team-idx="${i}" class="team-switch-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold border transition truncate ${
+            active
+              ? 'bg-augusta text-white border-gold shadow-md'
+              : 'bg-white text-augusta border-slate-200 hover:bg-emerald-50'
+          }">${escapeHtml(shortName)}</button>
+        `;
+      }).join('');
+      switcher.querySelectorAll('.team-switch-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          state.activeTeamIdx = Number(e.currentTarget.dataset.teamIdx);
+          saveState();
+          renderScorecardTab();
+        });
+      });
+
+      // Quota Banner (based on hole target counts so teams can plan front/back quotas)
+      document.getElementById('quota-team-label').textContent = team.name;
+      const q = getTeamQuotaStats(team);
+      renderQuotaCard('front-quota-card', 'front-quota-text', 'front-quota-icon', 'front-quota-sub', q.frontCount, state.frontQuota);
+      renderQuotaCard('back-quota-card', 'back-quota-text', 'back-quota-icon', 'back-quota-sub', q.backCount, state.backQuota);
+
+      // Hole Strip
+      const strip = document.getElementById('hole-strip');
+      strip.innerHTML = state.holes.map(h => {
+        const isCurrent = h.hole === state.currentHole;
+        const targetCnt = team.holeCounts[h.hole - 1];
+        const hasScores = team.players.some(p => p.scores[h.hole - 1] !== null);
+        return `
+          <button data-goto="${h.hole}" class="hole-pill shrink-0 w-10 h-12 rounded-xl flex flex-col items-center justify-center border transition ${
+            isCurrent
+              ? 'bg-augusta text-white border-gold shadow-md scale-105'
+              : hasScores
+              ? 'bg-emerald-50 text-augusta border-emerald-200'
+              : 'bg-slate-50 text-slate-600 border-slate-200'
+          }">
+            <span class="text-xs font-bold leading-none">${h.hole}</span>
+            <span class="text-[9px] font-bold mt-1 ${isCurrent ? 'text-gold' : 'text-augusta-mid'}">${targetCnt} ball${targetCnt>1?'s':''}</span>
+          </button>
+        `;
+      }).join('');
+      strip.querySelectorAll('.hole-pill').forEach(btn => {
+        btn.addEventListener('click', e => {
+          state.currentHole = Number(e.currentTarget.dataset.goto);
+          saveState();
+          renderScorecardTab();
+        });
+      });
+      const activePill = strip.querySelector(`[data-goto="${state.currentHole}"]`);
+      if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+
+      // Current Hole Info
+      document.getElementById('hole-nine-badge').textContent = state.currentHole <= 9 ? `Front 9 (Quota: ${state.frontQuota})` : `Back 9 (Quota: ${state.backQuota})`;
+      document.getElementById('current-hole-title').textContent = `Hole ${hole.hole}`;
+      document.getElementById('current-hole-par').textContent = `Par ${hole.par}`;
+      document.getElementById('current-hole-si').textContent = `SI ${hole.si}`;
+
+      // Scores to count buttons (minPerHole - maxPerHole)
+      const cntBox = document.getElementById('count-selector-btns');
+      const minH = Math.max(1, Math.min(5, Number(state.minPerHole) || 1));
+      const maxH = Math.max(minH, Math.min(5, Number(state.maxPerHole) || 5));
+      const currentTarget = Math.max(minH, Math.min(maxH, Number(team.holeCounts[holeIdx]) || 2));
+      team.holeCounts[holeIdx] = currentTarget;
+      cntBox.innerHTML = [1, 2, 3, 4, 5].map(n => {
+        const disabled = n < minH || n > maxH;
+        return `
+          <button data-cnt="${n}" ${disabled ? 'disabled' : ''} class="cnt-btn py-2 rounded-lg font-extrabold text-sm transition border ${
+            disabled
+              ? 'bg-white/5 text-white/25 border-white/5 cursor-not-allowed'
+              : n === currentTarget
+              ? 'bg-gold text-augusta-dark border-gold shadow-md'
+              : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
+          }">${n}</button>
+        `;
+      }).join('');
+      cntBox.querySelectorAll('.cnt-btn:not([disabled])').forEach(btn => {
+        btn.addEventListener('click', e => {
+          team.holeCounts[holeIdx] = Number(e.currentTarget.dataset.cnt);
+          autoPickBestNet(team, holeIdx);
+          saveState();
+          renderScorecardTab();
+        });
+      });
+
+      // Player Cards
+      const list = document.getElementById('hole-players-list');
+      list.innerHTML = team.players.map(p => {
+        const ph = getPlayingHcp(p);
+        const dots = getDotsOnHole(ph, hole.si);
+        const gross = p.scores[holeIdx];
+        const net = gross !== null ? gross - dots : null;
+        const netRel = net !== null ? net - hole.par : null;
+        const isCounted = p.counted[holeIdx];
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border-2 p-3.5 transition ${isCounted ? 'border-gold bg-amber-50/40' : 'border-slate-200/80'}">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-serif text-base sm:text-lg font-bold text-augusta">${escapeHtml(p.name)}</span>
+                  <span class="text-[11px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">HCP ${ph}</span>
+                </div>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="text-[11px] text-slate-500 font-medium">Dots:</span>
+                  ${renderDots(dots)}
+                </div>
+              </div>
+              <button data-toggle-pid="${p.id}" class="toggle-counted-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1 ${
+                isCounted ? 'bg-gold text-augusta-dark border-gold shadow-sm' : 'bg-white text-slate-500 border-slate-300'
+              }">
+                <span>${isCounted ? '☑' : '☐'}</span>
+                <span>${isCounted ? 'Counted' : 'Count'}</span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-xl p-2 border border-slate-200/80">
+              <div class="flex items-center gap-1.5">
+                <button data-step-pid="${p.id}" data-delta="-1" class="step-btn w-11 h-11 rounded-xl bg-white border border-slate-300 text-augusta text-2xl font-bold shadow-sm active:scale-95 transition flex items-center justify-center">−</button>
+                <input type="number" min="1" max="15" placeholder="${hole.par}" data-input-pid="${p.id}" class="gross-input w-14 h-11 rounded-xl bg-white border border-slate-300 text-center text-2xl font-extrabold text-slate-800 focus:ring-2 focus:ring-augusta outline-none" value="${gross !== null ? gross : ''}" />
+                <button data-step-pid="${p.id}" data-delta="1" class="step-btn w-11 h-11 rounded-xl bg-augusta text-white text-2xl font-bold shadow-sm active:scale-95 transition flex items-center justify-center">＋</button>
+              </div>
+              <div class="text-right pr-1">
+                <div class="text-[10px] font-bold uppercase text-slate-400">Net</div>
+                <div class="flex items-baseline justify-end gap-1">
+                  <span class="text-2xl font-extrabold text-augusta">${net !== null ? net : '—'}</span>
+                  ${netRel !== null ? `<span class="text-xs ${relParClass(netRel)}">(${fmtRelPar(netRel)})</span>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.step-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const p = team.players.find(pl => pl.id === e.currentTarget.dataset.stepPid);
+          const delta = Number(e.currentTarget.dataset.delta);
+          if (!p) return;
+          p.scores[holeIdx] = p.scores[holeIdx] === null ? hole.par : Math.max(1, Math.min(15, p.scores[holeIdx] + delta));
+          autoPickBestNet(team, holeIdx);
+          saveState();
+          renderScorecardTab();
+        });
+      });
+      list.querySelectorAll('.gross-input').forEach(inp => {
+        inp.addEventListener('change', e => {
+          const p = team.players.find(pl => pl.id === e.currentTarget.dataset.inputPid);
+          if (!p) return;
+          const v = parseInt(e.target.value, 10);
+          p.scores[holeIdx] = isNaN(v) ? null : Math.max(1, Math.min(15, v));
+          autoPickBestNet(team, holeIdx);
+          saveState();
+          renderScorecardTab();
+        });
+      });
+      list.querySelectorAll('.toggle-counted-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const p = team.players.find(pl => pl.id === e.currentTarget.dataset.togglePid);
+          if (!p) return;
+          p.counted[holeIdx] = !p.counted[holeIdx];
+          saveState();
+          renderScorecardTab();
+        });
+      });
+    }
+
+    function renderLeaderboardTab() {
+      const pot = state.buyIn * 15;
+      document.getElementById('lb-pot-amount').textContent = `$${pot}`;
+      const payoutLabel = state.payoutMode === 'wta'
+        ? 'Winner Take All'
+        : `Split: ${state.payout1st}% / ${state.payout2nd}%`;
+      document.getElementById('lb-pot-sub').textContent = `15 players × $${state.buyIn} buy-in • ${payoutLabel}`;
+
+      // Team Standings
+      const teamRows = state.teams.map(t => {
+        const s = getTeamScoreStats(t);
+        const q = getTeamQuotaStats(t);
+        return { team: t, stats: s, quota: q };
+      }).sort((a, b) => {
+        if (a.stats.parCounted === 0 && b.stats.parCounted === 0) return 0;
+        if (a.stats.parCounted === 0) return 1;
+        if (b.stats.parCounted === 0) return -1;
+        return a.stats.netRel - b.stats.netRel;
+      });
+
+      document.getElementById('team-standings-list').innerHTML = teamRows.map((row, idx) => {
+        const isFirst = idx === 0 && row.stats.parCounted > 0;
+        const isSecond = idx === 1 && row.stats.parCounted > 0;
+        const projPay = state.payoutMode === 'wta'
+          ? (isFirst ? pot : 0)
+          : (isFirst ? Math.round(pot * state.payout1st / 100) : isSecond ? Math.round(pot * state.payout2nd / 100) : 0);
+        return `
+          <div class="p-4 flex flex-wrap items-center justify-between gap-3 ${isFirst ? 'bg-amber-50/60' : ''}">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-full font-extrabold text-sm flex items-center justify-center shrink-0 ${
+                isFirst ? 'bg-gold text-augusta-dark shadow-sm' : 'bg-slate-100 text-slate-600'
+              }">${idx + 1}</div>
+              <div class="min-w-0">
+                <div class="font-serif text-base font-bold text-augusta truncate">${escapeHtml(row.team.name)}</div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] font-bold">
+                  <span class="px-2 py-0.5 rounded-full ${row.stats.frontSelected === state.frontQuota ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">F9: ${row.stats.frontSelected}/${state.frontQuota}</span>
+                  <span class="px-2 py-0.5 rounded-full ${row.stats.backSelected === state.backQuota ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">B9: ${row.stats.backSelected}/${state.backQuota}</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-2xl font-extrabold leading-none ${row.stats.parCounted > 0 ? relParClass(row.stats.netRel) : 'text-slate-400'}">
+                ${row.stats.parCounted > 0 ? fmtRelPar(row.stats.netRel) : '—'}
+              </div>
+              <div class="text-[11px] text-slate-500 font-semibold mt-0.5">
+                Net ${row.stats.net} / Gr ${row.stats.gross}
+              </div>
+              ${projPay > 0 ? `<div class="text-[11px] font-extrabold text-emerald-700 mt-0.5">Proj: $${projPay}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Individual Net Leaderboard (all 15)
+      const allPlayers = [];
+      state.teams.forEach(t => {
+        const shortTeam = t.name.split('—')[0].trim();
+        t.players.forEach(p => {
+          let gross = 0, net = 0, par = 0, thru = 0, stab = 0, fNet = 0, bNet = 0, fThru = 0, bThru = 0;
+          for (let i = 0; i < 18; i++) {
+            if (p.scores[i] !== null) {
+              const n = getNetScore(p, i);
+              const hp = state.holes[i].par;
+              gross += Number(p.scores[i]);
+              net += n;
+              par += hp;
+              thru++;
+              stab += getStablefordPoints(n, hp);
+              if (i < 9) { fNet += n; fThru++; } else { bNet += n; bThru++; }
+            }
+          }
+          allPlayers.push({ name: p.name, team: shortTeam, ph: getPlayingHcp(p), gross, net, par, thru, stab, fNet, bNet, fThru, bThru, netRel: thru > 0 ? net - par : 0 });
+        });
+      });
+      allPlayers.sort((a, b) => {
+        if (a.thru === 0 && b.thru === 0) return 0;
+        if (a.thru === 0) return 1;
+        if (b.thru === 0) return -1;
+        return a.netRel - b.netRel;
+      });
+      document.getElementById('ind-net-tbody').innerHTML = allPlayers.map((p, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 font-bold text-slate-500">${p.thru > 0 ? idx + 1 : '—'}</td>
+          <td class="py-2 px-2 font-bold text-augusta">${escapeHtml(p.name)}</td>
+          <td class="py-2 px-2 text-center text-xs text-slate-500">${escapeHtml(p.team)}</td>
+          <td class="py-2 px-2 text-center text-slate-600">${p.ph}</td>
+          <td class="py-2 px-2 text-center font-semibold">${p.thru > 0 ? p.gross : '—'}</td>
+          <td class="py-2 px-2 text-center font-bold text-augusta">${p.thru > 0 ? p.net : '—'}</td>
+          <td class="py-2 px-3 text-right ${p.thru > 0 ? relParClass(p.netRel) : 'text-slate-400'}">${p.thru > 0 ? fmtRelPar(p.netRel) : '—'}</td>
+        </tr>
+      `).join('');
+
+      // Side Game: Net Skins
+      document.getElementById('lb-skins-card').classList.toggle('hidden', !state.skinsEnabled);
+      if (state.skinsEnabled) {
+        const skinsPot = state.skinsValue * 15;
+        document.getElementById('lb-skins-pot').textContent = `$${skinsPot} pot`;
+        document.getElementById('lb-skins-sub').textContent = `$${state.skinsValue}/player • Outright lowest net wins`;
+        const skinCounts = {};
+        const holeWinners = [];
+        for (let i = 0; i < 18; i++) {
+          const list = [];
+          state.teams.forEach(t => {
+            t.players.forEach(p => {
+              const n = getNetScore(p, i);
+              if (n !== null) list.push({ name: p.name, net: n });
+            });
+          });
+          if (list.length < 2) { holeWinners.push({ hole: i + 1, winner: null }); continue; }
+          const min = Math.min(...list.map(x => x.net));
+          const winners = list.filter(x => x.net === min);
+          if (winners.length === 1) {
+            skinCounts[winners[0].name] = (skinCounts[winners[0].name] || 0) + 1;
+            holeWinners.push({ hole: i + 1, winner: winners[0].name, net: min });
+          } else {
+            holeWinners.push({ hole: i + 1, winner: null, tie: true });
+          }
+        }
+        const totalSkins = Object.values(skinCounts).reduce((a, b) => a + b, 0);
+        const perSkin = totalSkins > 0 ? (skinsPot / totalSkins).toFixed(0) : 0;
+        const wonList = Object.entries(skinCounts).sort((a, b) => b[1] - a[1]);
+        document.getElementById('skins-container').innerHTML = wonList.length === 0
+          ? `<p class="text-sm text-slate-500 text-center py-2">Enter scores for at least 2 players to see live net skins.</p>`
+          : `<div class="flex flex-wrap gap-2 mb-3">${wonList.map(([name, cnt]) => `
+              <span class="px-3 py-1.5 rounded-full bg-amber-50 border border-gold text-augusta text-xs font-bold">${escapeHtml(name)}: ${cnt} (${perSkin > 0 ? `$${perSkin * cnt}` : ''})</span>
+            `).join('')}</div>
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-[11px]">${holeWinners.map(hw => `
+              <div class="rounded-lg p-1.5 border text-center ${hw.winner ? 'bg-amber-50 border-gold font-bold text-augusta' : 'bg-slate-50 border-slate-200 text-slate-400'}">
+                <div>H${hw.hole}</div>
+                <div class="truncate">${hw.winner ? escapeHtml(hw.winner.split(' ')[0]) : (hw.tie ? 'Tie' : '—')}</div>
+              </div>
+            `).join('')}</div>`;
+      }
+
+      // Side Game: Stableford
+      document.getElementById('lb-stableford-card').classList.toggle('hidden', !state.stablefordEnabled);
+      if (state.stablefordEnabled) {
+        const sp = state.stablefordPts;
+        document.getElementById('lb-stableford-sub').textContent =
+          `Alb=${sp.albatross} • Eag=${sp.eagle} • Bir=${sp.birdie} • Par=${sp.par} • Bog=${sp.bogey} • 2+=${sp.double}`;
+        const stabSorted = [...allPlayers].sort((a, b) => b.stab - a.stab);
+        document.getElementById('ind-stableford-tbody').innerHTML = stabSorted.map((p, idx) => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-bold text-slate-500">${p.thru > 0 ? idx + 1 : '—'}</td>
+            <td class="py-2 px-2 font-bold text-augusta">${escapeHtml(p.name)}</td>
+            <td class="py-2 px-2 text-center text-slate-600">${p.thru}</td>
+            <td class="py-2 px-3 text-right font-extrabold text-augusta">${p.stab} pts</td>
+          </tr>
+        `).join('');
+      }
+
+      // Side Game: Nassau
+      document.getElementById('lb-nassau-card').classList.toggle('hidden', !state.nassauEnabled);
+      if (state.nassauEnabled) {
+        document.getElementById('lb-nassau-sub').textContent =
+          `Bets: Front $${state.nassauFront} • Back $${state.nassauBack} • Overall $${state.nassauOverall}`;
+        const bestF = Math.min(...allPlayers.filter(p => p.fThru > 0).map(p => p.fNet), Infinity);
+        const bestB = Math.min(...allPlayers.filter(p => p.bThru > 0).map(p => p.bNet), Infinity);
+        const bestO = Math.min(...allPlayers.filter(p => p.thru > 0).map(p => p.net), Infinity);
+        document.getElementById('ind-nassau-tbody').innerHTML = allPlayers.map(p => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-bold text-augusta">${escapeHtml(p.name)}</td>
+            <td class="py-2 px-2 text-center ${p.fThru > 0 && p.fNet === bestF ? 'font-extrabold text-augusta bg-amber-50' : 'text-slate-600'}">${p.fThru > 0 ? `${p.fNet}` : '—'}</td>
+            <td class="py-2 px-2 text-center ${p.bThru > 0 && p.bNet === bestB ? 'font-extrabold text-augusta bg-amber-50' : 'text-slate-600'}">${p.bThru > 0 ? `${p.bNet}` : '—'}</td>
+            <td class="py-2 px-3 text-center ${p.thru > 0 && p.net === bestO ? 'font-extrabold text-augusta bg-amber-50' : 'text-slate-700 font-semibold'}">${p.thru > 0 ? `${p.net}` : '—'}</td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('summary-preview').textContent = generateSummaryText();
+    }
+
+    function generateSummaryText() {
+      const pot = state.buyIn * 15;
+      const lines = [];
+      lines.push(`🏆 JEFFERSON CUP DEGENERATES TRACKER`);
+      lines.push(`⛳ ${state.courseName.toUpperCase()}`);
+      lines.push(`${state.frontQuota}-${state.backQuota} BALL RECAP | 15 Players (3x5) | ${state.allowance}% HCP`);
+      lines.push(`Pot: $${pot} (${state.payoutMode === 'wta' ? 'Winner Take All' : `${state.payout1st}% / ${state.payout2nd}% Split`})`);
+      lines.push(`─────────────────────────`);
+      const rows = state.teams.map(t => ({ name: t.name, s: getTeamScoreStats(t) }))
+        .sort((a, b) => a.s.netRel - b.s.netRel);
+      rows.forEach((r, i) => {
+        const scoreStr = r.s.parCounted > 0 ? `${fmtRelPar(r.s.netRel)} (Net ${r.s.net})` : 'No scores';
+        lines.push(`${i + 1}. ${r.name}: ${scoreStr} [F9:${r.s.frontSelected}/${state.frontQuota}, B9:${r.s.backSelected}/${state.backQuota}]`);
+      });
+      return lines.join('\n');
+    }
+
+    function renderSetupTab() {
+      document.getElementById('course-name-input').value = state.courseName;
+      document.getElementById('allowance-slider').value = state.allowance;
+      document.getElementById('allowance-input').value = state.allowance;
+      document.getElementById('front-quota-input').value = state.frontQuota;
+      document.getElementById('back-quota-input').value = state.backQuota;
+      document.getElementById('min-hole-input').value = state.minPerHole;
+      document.getElementById('max-hole-input').value = state.maxPerHole;
+      document.getElementById('buyin-input').value = state.buyIn;
+      document.getElementById('setup-pot-preview').textContent = `$${state.buyIn * 15}`;
+
+      const isWta = state.payoutMode === 'wta';
+      document.getElementById('toggle-payout-mode').textContent = isWta ? 'Winner Take All' : 'Split 1st / 2nd';
+      document.getElementById('split-pct-wrap').classList.toggle('hidden', isWta);
+      document.getElementById('pot-preview-wrap').classList.toggle('hidden', !isWta);
+      document.getElementById('payout-1st-input').value = state.payout1st;
+      document.getElementById('payout-2nd-input').value = state.payout2nd;
+
+      // Side Games
+      const setToggle = (id, on) => {
+        const btn = document.getElementById(id);
+        btn.textContent = on ? 'ON' : 'OFF';
+        btn.className = on
+          ? 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-augusta text-white'
+          : 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-200 text-slate-600';
+      };
+      setToggle('toggle-skins', state.skinsEnabled);
+      document.getElementById('skins-value-input').value = state.skinsValue;
+      setToggle('toggle-nassau', state.nassauEnabled);
+      document.getElementById('nassau-front-input').value = state.nassauFront;
+      document.getElementById('nassau-back-input').value = state.nassauBack;
+      document.getElementById('nassau-overall-input').value = state.nassauOverall;
+      setToggle('toggle-stableford', state.stablefordEnabled);
+      document.getElementById('stab-albatross').value = state.stablefordPts.albatross;
+      document.getElementById('stab-eagle').value = state.stablefordPts.eagle;
+      document.getElementById('stab-birdie').value = state.stablefordPts.birdie;
+      document.getElementById('stab-par').value = state.stablefordPts.par;
+      document.getElementById('stab-bogey').value = state.stablefordPts.bogey;
+      document.getElementById('stab-double').value = state.stablefordPts.double;
+
+      const container = document.getElementById('setup-teams-container');
+      container.innerHTML = state.teams.map((t, ti) => `
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+          <div class="px-4 py-3 bg-emerald-50/70 border-b border-emerald-100 flex items-center gap-2">
+            <input type="text" data-tidx="${ti}" class="team-name-input flex-1 bg-white border border-emerald-200 rounded-lg px-2.5 py-1.5 font-serif font-bold text-augusta text-base outline-none focus:ring-2 focus:ring-augusta" value="${escapeHtml(t.name)}" />
+          </div>
+          <div class="p-3 space-y-2">
+            ${t.players.map((p, pi) => `
+              <div class="flex items-center gap-2">
+                <span class="w-6 text-xs font-bold text-slate-400">${pi + 1}.</span>
+                <input type="text" data-tidx="${ti}" data-pidx="${pi}" class="p-name-input flex-1 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-augusta" value="${escapeHtml(p.name)}" />
+                <div class="w-20 flex items-center gap-1">
+                  <span class="text-[10px] font-bold text-slate-400">HCP</span>
+                  <input type="number" step="1" data-tidx="${ti}" data-pidx="${pi}" class="p-hcp-input w-12 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1.5 text-center text-sm font-bold text-augusta outline-none focus:ring-2 focus:ring-augusta" value="${p.courseHandicap}" />
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.team-name-input').forEach(el => {
+        el.addEventListener('change', e => {
+          state.teams[Number(e.target.dataset.tidx)].name = e.target.value.trim() || 'Team';
+          saveState();
+        });
+      });
+      container.querySelectorAll('.p-name-input').forEach(el => {
+        el.addEventListener('change', e => {
+          state.teams[Number(e.target.dataset.tidx)].players[Number(e.target.dataset.pidx)].name = e.target.value.trim() || 'Player';
+          saveState();
+        });
+      });
+      container.querySelectorAll('.p-hcp-input').forEach(el => {
+        el.addEventListener('change', e => {
+          state.teams[Number(e.target.dataset.tidx)].players[Number(e.target.dataset.pidx)].courseHandicap = parseInt(e.target.value, 10) || 0;
+          saveState();
+        });
+      });
+
+      // Course Par & Stroke Index Editor
+      const frontPar = state.holes.slice(0, 9).reduce((s, h) => s + Number(h.par), 0);
+      const backPar = state.holes.slice(9, 18).reduce((s, h) => s + Number(h.par), 0);
+      document.getElementById('course-par-summary').textContent =
+        `Front 9: ${frontPar} • Back 9: ${backPar} • Total Par: ${frontPar + backPar}`;
+
+      const renderHoleRows = (slice) => slice.map(h => `
+        <tr class="hover:bg-emerald-50/40">
+          <td class="py-1.5 px-2 font-bold text-augusta">Hole ${h.hole}</td>
+          <td class="py-1.5 px-2 text-center">
+            <select data-hole="${h.hole}" class="course-par-select bg-white border border-slate-300 rounded-lg px-2 py-1 font-semibold text-center text-sm focus:ring-2 focus:ring-augusta outline-none">
+              <option value="3" ${h.par === 3 ? 'selected' : ''}>3</option>
+              <option value="4" ${h.par === 4 ? 'selected' : ''}>4</option>
+              <option value="5" ${h.par === 5 ? 'selected' : ''}>5</option>
+            </select>
+          </td>
+          <td class="py-1.5 px-2 text-center">
+            <input type="number" min="1" max="18" data-hole="${h.hole}" class="course-si-input w-14 bg-white border border-slate-300 rounded-lg px-2 py-1 font-semibold text-center text-sm focus:ring-2 focus:ring-augusta outline-none" value="${h.si}" />
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('course-front-tbody').innerHTML = renderHoleRows(state.holes.slice(0, 9));
+      document.getElementById('course-back-tbody').innerHTML = renderHoleRows(state.holes.slice(9, 18));
+
+      document.querySelectorAll('.course-par-select').forEach(el => {
+        el.addEventListener('change', e => {
+          const h = state.holes.find(x => x.hole === Number(e.target.dataset.hole));
+          if (h) { h.par = Number(e.target.value); saveState(); renderSetupTab(); }
+        });
+      });
+      document.querySelectorAll('.course-si-input').forEach(el => {
+        el.addEventListener('change', e => {
+          const h = state.holes.find(x => x.hole === Number(e.target.dataset.hole));
+          let val = parseInt(e.target.value, 10);
+          if (isNaN(val) || val < 1) val = 1;
+          if (val > 18) val = 18;
+          if (h) { h.si = val; saveState(); renderSetupTab(); }
+        });
+      });
+    }
+
+    // ==================== GLOBAL EVENT BINDINGS ====================
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        saveState();
+        renderAll();
+      });
+    });
+
+    const changeHole = (delta) => {
+      let next = state.currentHole + delta;
+      if (next < 1) next = 18;
+      if (next > 18) next = 1;
+      state.currentHole = next;
+      saveState();
+      renderScorecardTab();
+    };
+    document.getElementById('prev-hole-btn').addEventListener('click', () => changeHole(-1));
+    document.getElementById('next-hole-btn').addEventListener('click', () => changeHole(1));
+    document.getElementById('hole-prev-bottom').addEventListener('click', () => changeHole(-1));
+    document.getElementById('hole-next-bottom').addEventListener('click', () => changeHole(1));
+
+    document.getElementById('auto-pick-btn').addEventListener('click', () => {
+      const team = state.teams[state.activeTeamIdx];
+      autoPickBestNet(team, state.currentHole - 1);
+      saveState();
+      renderScorecardTab();
+      showToast('Best net scores auto-picked!');
+    });
+
+    document.getElementById('copy-summary-btn').addEventListener('click', () => {
+      const text = generateSummaryText();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Group recap copied to clipboard! 📋');
+      } catch (err) {
+        showToast('Could not copy automatically.');
+      }
+      document.body.removeChild(ta);
+    });
+
+    document.getElementById('course-name-input').addEventListener('change', e => {
+      state.courseName = e.target.value.trim() || 'Golf Course';
+      saveState();
+      renderAll();
+    });
+
+    const updateAllowance = val => {
+      const n = Math.max(0, Math.min(150, parseInt(val, 10) || 0));
+      state.allowance = n;
+      document.getElementById('allowance-slider').value = n;
+      document.getElementById('allowance-input').value = n;
+      document.getElementById('header-subtitle').textContent = `${state.courseName} • ${state.frontQuota}-${state.backQuota} Ball • ${state.allowance}% HCP`;
+      saveState();
+    };
+    document.getElementById('allowance-slider').addEventListener('input', e => updateAllowance(e.target.value));
+    document.getElementById('allowance-input').addEventListener('input', e => updateAllowance(e.target.value));
+    document.querySelectorAll('.pct-preset-btn').forEach(btn => {
+      btn.addEventListener('click', e => updateAllowance(e.currentTarget.dataset.presetPct));
+    });
+
+    document.getElementById('front-quota-input').addEventListener('change', e => {
+      state.frontQuota = Math.max(1, parseInt(e.target.value, 10) || 20);
+      saveState(); renderAll();
+    });
+    document.getElementById('back-quota-input').addEventListener('change', e => {
+      state.backQuota = Math.max(1, parseInt(e.target.value, 10) || 26);
+      saveState(); renderAll();
+    });
+    document.getElementById('min-hole-input').addEventListener('change', e => {
+      state.minPerHole = Math.max(1, Math.min(5, parseInt(e.target.value, 10) || 1));
+      if (state.maxPerHole < state.minPerHole) state.maxPerHole = state.minPerHole;
+      saveState(); renderSetupTab();
+    });
+    document.getElementById('max-hole-input').addEventListener('change', e => {
+      state.maxPerHole = Math.max(1, Math.min(5, parseInt(e.target.value, 10) || 5));
+      if (state.minPerHole > state.maxPerHole) state.minPerHole = state.maxPerHole;
+      saveState(); renderSetupTab();
+    });
+
+    document.getElementById('buyin-input').addEventListener('input', e => {
+      state.buyIn = Math.max(0, Number(e.target.value) || 0);
+      document.getElementById('setup-pot-preview').textContent = `$${state.buyIn * 15}`;
+      document.getElementById('header-pot').textContent = `$${state.buyIn * 15}`;
+      saveState();
+    });
+    document.getElementById('toggle-payout-mode').addEventListener('click', () => {
+      state.payoutMode = state.payoutMode === 'wta' ? 'split' : 'wta';
+      saveState(); renderSetupTab();
+    });
+    document.getElementById('payout-1st-input').addEventListener('change', e => {
+      state.payout1st = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+      state.payout2nd = 100 - state.payout1st;
+      saveState(); renderSetupTab();
+    });
+    document.getElementById('payout-2nd-input').addEventListener('change', e => {
+      state.payout2nd = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+      state.payout1st = 100 - state.payout2nd;
+      saveState(); renderSetupTab();
+    });
+
+    // Side games bindings
+    document.getElementById('toggle-skins').addEventListener('click', () => { state.skinsEnabled = !state.skinsEnabled; saveState(); renderSetupTab(); });
+    document.getElementById('skins-value-input').addEventListener('change', e => { state.skinsValue = Math.max(0, Number(e.target.value) || 0); saveState(); });
+    document.getElementById('toggle-nassau').addEventListener('click', () => { state.nassauEnabled = !state.nassauEnabled; saveState(); renderSetupTab(); });
+    document.getElementById('nassau-front-input').addEventListener('change', e => { state.nassauFront = Math.max(0, Number(e.target.value) || 0); saveState(); });
+    document.getElementById('nassau-back-input').addEventListener('change', e => { state.nassauBack = Math.max(0, Number(e.target.value) || 0); saveState(); });
+    document.getElementById('nassau-overall-input').addEventListener('change', e => { state.nassauOverall = Math.max(0, Number(e.target.value) || 0); saveState(); });
+    document.getElementById('toggle-stableford').addEventListener('click', () => { state.stablefordEnabled = !state.stablefordEnabled; saveState(); renderSetupTab(); });
+
+    ['albatross','eagle','birdie','par','bogey','double'].forEach(key => {
+      document.getElementById(`stab-${key}`).addEventListener('change', e => {
+        state.stablefordPts[key] = parseInt(e.target.value, 10) || 0;
+        saveState();
+      });
+    });
+
+    document.getElementById('reset-rules-btn').addEventListener('click', () => {
+      showConfirm('Reset Default Rules?', 'Restore 100% HCP, 20-26 quotas, $20 Winner Take All, and default side game points? Player scores will be kept.', () => {
+        const def = getDefaultState();
+        state.courseName = def.courseName;
+        state.allowance = def.allowance;
+        state.frontQuota = def.frontQuota;
+        state.backQuota = def.backQuota;
+        state.minPerHole = def.minPerHole;
+        state.maxPerHole = def.maxPerHole;
+        state.buyIn = def.buyIn;
+        state.payoutMode = def.payoutMode;
+        state.payout1st = def.payout1st;
+        state.payout2nd = def.payout2nd;
+        state.skinsEnabled = def.skinsEnabled;
+        state.skinsValue = def.skinsValue;
+        state.nassauEnabled = def.nassauEnabled;
+        state.nassauFront = def.nassauFront;
+        state.nassauBack = def.nassauBack;
+        state.nassauOverall = def.nassauOverall;
+        state.stablefordEnabled = def.stablefordEnabled;
+        state.stablefordPts = def.stablefordPts;
+        saveState();
+        renderAll();
+        showToast('Default rules restored.');
+      });
+    });
+
+    document.getElementById('reset-course-btn').addEventListener('click', () => {
+      showConfirm('Reset Course?', 'Restore standard Par 72 layout and Stroke Indexes?', () => {
+        state.holes = JSON.parse(JSON.stringify(DEFAULT_HOLES));
+        saveState();
+        renderAll();
+        showToast('Course reset to Par 72.');
+      });
+    });
+
+    document.getElementById('clear-scores-btn').addEventListener('click', () => {
+      showConfirm('Clear All Scores?', 'Erase every score for all 15 players while keeping team names and handicaps?', () => {
+        state.teams.forEach(t => {
+          t.holeCounts = [...DEFAULT_COUNTS];
+          t.players.forEach(p => { p.scores = Array(18).fill(null); p.counted = Array(18).fill(false); });
+        });
+        saveState();
+        renderAll();
+        showToast('All scores cleared.');
+      });
+    });
+
+    document.getElementById('reset-demo-btn').addEventListener('click', () => {
+      state.teams.forEach(t => {
+        for (let i = 0; i < 18; i++) {
+          const par = state.holes[i].par;
+          t.players.forEach(p => {
+            const dots = getDotsOnHole(getPlayingHcp(p), state.holes[i].si);
+            const variance = Math.floor(Math.random() * 3) - 1; // -1, 0, +1 around net par
+            p.scores[i] = Math.max(2, par + dots + variance);
+          });
+          autoPickBestNet(t, i);
+        }
+      });
+      saveState();
+      renderAll();
+      showToast('Demo round scores loaded!');
+    });
+
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
